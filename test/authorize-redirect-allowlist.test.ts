@@ -48,6 +48,7 @@ import { describe, expect, it } from "vitest";
 import { AUTONOMY_CLIENT_ID } from "../src/agent/autonomy-client";
 import {
   isAllowedRedirectOrigin,
+  isAllowedRedirectUri,
   loginHandler,
   refusedRedirectBody,
 } from "../src/auth/login-handler";
@@ -288,6 +289,31 @@ describe("the allowlist predicate", () => {
     expect(isAllowedRedirectOrigin("https://unrelated.example")).toBe(false);
     // Fails closed: an origin that could not be derived is not permitted.
     expect(isAllowedRedirectOrigin(null)).toBe(false);
+  });
+});
+
+describe("the owner's Cloudflare portal callback (2026-12-08)", () => {
+  const CF =
+    "https://dash.cloudflare.com/ffcf7be1cdbf73fe99518e2b018b95e7/one/access-controls/ai-controls/mcp-server/oauth-callback/icloud";
+
+  it("admits exactly that URI, and still admits the origin entries", () => {
+    expect(isAllowedRedirectUri(CF)).toBe(true);
+    expect(isAllowedRedirectUri("https://claude.ai/api/mcp/auth_callback")).toBe(true);
+    expect(isAllowedRedirectUri("http://localhost:51877/cb")).toBe(true);
+  });
+
+  it("refuses every near miss: another account, another server, another path", () => {
+    expect(isAllowedRedirectOrigin("https://dash.cloudflare.com")).toBe(false);
+    expect(
+      isAllowedRedirectUri(
+        "https://dash.cloudflare.com/00000000000000000000000000000000/one/access-controls/ai-controls/mcp-server/oauth-callback/icloud",
+      ),
+    ).toBe(false);
+    expect(isAllowedRedirectUri(CF.replace(/icloud$/, "other"))).toBe(false);
+    expect(isAllowedRedirectUri(`${CF}/x`)).toBe(false);
+    expect(isAllowedRedirectUri(`${CF}?a=b`)).toBe(false);
+    expect(isAllowedRedirectUri("https://dash.cloudflare.com/")).toBe(false);
+    expect(isAllowedRedirectUri("not a url")).toBe(false);
   });
 });
 

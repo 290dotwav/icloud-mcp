@@ -524,6 +524,21 @@ const LOGIN_FAILURE_KEY_PREFIX = "authorize-failures:v3:";
 const ALLOWED_REDIRECT_ORIGINS: readonly string[] = ["https://claude.ai"];
 
 /**
+ * Whole redirect URIs admitted on their own, matched by EXACT string equality.
+ *
+ * The owner decided on 2026-12-08 to reach this server through his Cloudflare
+ * MCP Server Portal. The portal registers itself by DCR with the dashboard
+ * callback below, which Cloudflare documents as scoped to the account and the
+ * server id ("Dashboard callback URL", developers.cloudflare.com/cloudflare-one/
+ * access-controls/ai-controls/mcp-portals/). The owner chose this one URI over
+ * the whole dashboard origin, so no other Cloudflare account's callback can
+ * receive a code. The account id is an opaque handle, not a credential.
+ */
+const ALLOWED_REDIRECT_URIS: readonly string[] = [
+  "https://dash.cloudflare.com/ffcf7be1cdbf73fe99518e2b018b95e7/one/access-controls/ai-controls/mcp-server/oauth-callback/icloud",
+];
+
+/**
  * The one origin CLASS admitted alongside the exact entries above: loopback.
  *
  * The port is optional and deliberately unpinned. A local client binds an
@@ -942,6 +957,18 @@ export function isAllowedRedirectOrigin(origin: string | null): boolean {
 }
 
 /**
+ * Whether a whole redirect URI is one this server will send a code to: its
+ * origin is allowed, or the URI itself is one of ALLOWED_REDIRECT_URIS,
+ * compared as an exact string.
+ */
+export function isAllowedRedirectUri(redirectUri: string): boolean {
+  return (
+    isAllowedRedirectOrigin(originOf(redirectUri)) ||
+    ALLOWED_REDIRECT_URIS.includes(redirectUri)
+  );
+}
+
+/**
  * The entire description served when a registration is refused (LIFE-02).
  *
  * Exported for the reason `UNCONFIGURED_BODY` is: so the test asserts the value
@@ -1080,7 +1107,7 @@ export function refuseUnlistedRedirects(
       uris.length > 0 &&
       uris.every(
         (uri: unknown) =>
-          typeof uri === "string" && isAllowedRedirectOrigin(originOf(uri)),
+          typeof uri === "string" && isAllowedRedirectUri(uri),
       );
 
     // A SIZE BOUND, and the redirect gate is not one. The registration endpoint
@@ -1277,7 +1304,7 @@ If that destination is genuinely yours, add its origin to ALLOWED_REDIRECT_ORIGI
  * the secret, and a refused destination is not one.
  */
 function refusedRedirectResponse(redirectUri: string): Response | null {
-  if (isAllowedRedirectOrigin(originOf(redirectUri))) return null;
+  if (isAllowedRedirectUri(redirectUri)) return null;
 
   return new Response(refusedRedirectBody(displayDestination(redirectUri)), {
     status: 403,

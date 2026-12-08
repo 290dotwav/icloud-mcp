@@ -105,7 +105,7 @@ import {
   APP_PASSWORD_FIELD,
   APPLE_ID_FIELD,
   displayDestination,
-  isAllowedRedirectOrigin,
+  isAllowedRedirectUri,
   originOf,
 } from "./login-handler";
 
@@ -244,7 +244,7 @@ export function responseHeadersFor(
   redirectUri: string,
 ): Readonly<Record<string, string>> {
   const origin = originOf(redirectUri);
-  if (origin === null || !isAllowedRedirectOrigin(origin)) {
+  if (origin === null || !isAllowedRedirectUri(redirectUri)) {
     return RESPONSE_HEADERS;
   }
   return {

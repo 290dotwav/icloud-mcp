@@ -7105,10 +7105,14 @@ export function registerCalendarTools(
       // a reason that costs the user access to their own mail. So the answer is
       // to do LESS work rather than the same work faster, and saying so here is
       // what stops the absence reading as an oversight.
+      //
+      // The owner's rule (2026-12-11): the user sees the preview and says yes
+      // before the delete is committed. calendar_commit already demands the
+      // preview be shown; this states the yes on the tool that starts it.
       description:
-        "Preview deleting ONE event: what disappears and who gets told. " +
-        "Writes nothing; returns a confirmation for calendar_commit. " +
-        `One event per call. ${CALENDAR_UNTRUSTED_NOTICE}`,
+        "Preview deleting an event. One event per call. Writes nothing. " +
+        "Commit with calendar_commit only after the user has seen this " +
+        `preview and said yes. ${CALENDAR_UNTRUSTED_NOTICE}`,
       // STRICT, and this is the only tool in the file that is. Zod's default
       // object mode DROPS an unknown key silently, so a caller that supplied an
       // `ids` array believing it had asked for a bulk delete would get one

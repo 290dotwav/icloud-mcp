@@ -682,6 +682,7 @@ describe("the DAV registrations", () => {
       "contacts_commit",
       "contacts_create",
       "contacts_get",
+      "contacts_list",
       "contacts_search",
       "contacts_update",
       "dav_diagnose",
@@ -728,7 +729,7 @@ describe("the DAV registrations", () => {
     // The loop above iterates the REGISTRATIONS rather than an enumerated list
     // of names, so a tool added to a DAV registrar in a later plan is measured
     // by construction — with no edit to this file and no cross-plan conflict.
-    expect(registeredDav().length).toBe(19);
+    expect(registeredDav().length).toBe(20);
   });
 
   it("carries the untrusted notice on every calendar description that returns stranger content", () => {
@@ -1039,6 +1040,7 @@ describe("the calendar_create_event registration", () => {
       "description",
       "endLocal",
       "location",
+      "recurrence",
       "startLocal",
       "summary",
       "tzid",
@@ -7858,7 +7860,7 @@ describe("a principal that was refused reaches no DAV tool", () => {
     // `calendar_respond_to_invitation` (RSVP-01) joins on the same footing: it
     // awaits the principal before it decodes an id, reads the account's
     // addresses or mints a reply confirmation.
-    expect(registeredDav(refused()).length).toBe(19);
+    expect(registeredDav(refused()).length).toBe(20);
   });
 
   it("answers auth_failed from EVERY tool, with the unchanged message and zero requests", async () => {

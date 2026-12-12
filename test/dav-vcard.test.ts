@@ -16,6 +16,7 @@ import {
   buildContactCard,
   countPreservedProperties,
   displayNameFor,
+  NO_EXTRA_CONTACT_FIELDS,
   parseVCard,
   patchContactCard,
 } from "../src/dav/vcard";
@@ -45,6 +46,7 @@ const BLANK: ParsedContact = {
   note: null,
   emails: [],
   tels: [],
+  ...NO_EXTRA_CONTACT_FIELDS,
 };
 
 describe("a full card reads back with every field CONT-02 names", () => {

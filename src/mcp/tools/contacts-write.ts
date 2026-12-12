@@ -66,6 +66,7 @@ import {
   buildContactCard,
   countPreservedProperties,
   displayNameFor,
+  NO_EXTRA_CONTACT_FIELDS,
   patchContactCard,
 } from "../../dav/vcard";
 import type { ParsedContact } from "../../dav/vcard";
@@ -536,6 +537,7 @@ function displayNameForChange(change: NormalizedContactChange): string {
     note: null,
     emails: [],
     tels: [],
+    ...NO_EXTRA_CONTACT_FIELDS,
   };
   return displayNameFor(projection);
 }

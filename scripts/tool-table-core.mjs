@@ -152,6 +152,8 @@ export const TOOL_GROUPS = Object.freeze([
     [
       ["contacts_search",
         "Find contacts by name or email (rows carry addresses)."],
+      ["contacts_list",
+        "List every contact, paged (rows carry addresses, birthday, kind)."],
       ["contacts_get",
         "Read one contact in full by opaque id."],
       ["contacts_create",

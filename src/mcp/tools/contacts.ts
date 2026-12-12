@@ -119,6 +119,8 @@ function contactPageUntrustedPart(page: ContactPage): Record<string, unknown> {
       id: one.id,
       displayName: one.displayName,
       emails: one.emails,
+      birthday: one.birthday,
+      kind: one.kind,
     })),
   };
 }
@@ -209,6 +211,16 @@ function contactUntrustedPart(detail: ContactDetail): Record<string, unknown> {
     emails: detail.emails,
     tels: detail.tels,
     uid: detail.uid,
+    nickname: detail.nickname,
+    jobTitle: detail.jobTitle,
+    birthday: detail.birthday,
+    dates: detail.dates,
+    relatedNames: detail.relatedNames,
+    urls: detail.urls,
+    socialProfiles: detail.socialProfiles,
+    hasPhoto: detail.hasPhoto,
+    kind: detail.kind,
+    memberUids: detail.memberUids,
   };
 }
 
@@ -304,11 +316,47 @@ export function registerContactsTools(
   );
 
   server.registerTool(
+    "contacts_list",
+    {
+      description:
+        "Every contact, paged, in name order, no search term. Rows carry " +
+        `emails, birthday and kind ("group" for a group). ${CONTACTS_UNTRUSTED_NOTICE}`,
+      inputSchema: z.object({
+        pageSize: z
+          .number()
+          .int()
+          .optional()
+          .describe("Rows per page. Default 25, maximum 100, clamped."),
+        cursor: z
+          .string()
+          .optional()
+          .describe("The nextCursor from a previous page. Omit for page one."),
+      }),
+    },
+    async ({ pageSize, cursor }) => {
+      try {
+        const actor = await principal;
+        return contactPageToolResult(
+          await searchContacts(env, actor, davFetch, {
+            term: "",
+            all: true,
+            pageSize,
+            cursor,
+          }),
+        );
+      } catch (err) {
+        return davErrorResult(err);
+      }
+    },
+  );
+
+  server.registerTool(
     "contacts_get",
     {
       description:
-        "One contact in full by opaque id: name, organisation, address, " +
-        `note, every email address and phone number. ${CONTACTS_UNTRUSTED_NOTICE}`,
+        "One contact in full by opaque id: names, job, address, note, " +
+        "birthday and other dates, related people, links, emails, phones. " +
+        CONTACTS_UNTRUSTED_NOTICE,
       inputSchema: z.object({
         id: z.string().describe("Opaque contact id from contacts_search."),
       }),

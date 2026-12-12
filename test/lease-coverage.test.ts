@@ -379,6 +379,7 @@ const NOT_LEASED: ReadonlyArray<{ name: string; reason: string; args: Args }> = 
     args: { confirmToken: "not-a-confirmation", change: { op: "delete", id: EVENT_ID } },
   },
   { name: "contacts_search", reason: DAV_REASON, args: { term: "Ann" } },
+  { name: "contacts_list", reason: DAV_REASON, args: {} },
   { name: "contacts_get", reason: DAV_REASON, args: { id: CONTACT_ID } },
   {
     name: "contacts_create",

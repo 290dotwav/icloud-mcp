@@ -97,6 +97,7 @@ export const TOOL_CATALOGUE: Readonly<Record<string, ToolClass>> = Object.freeze
   calendar_commit: WRITE,
   // Contacts.
   contacts_search: READ,
+  contacts_list: READ,
   contacts_get: READ,
   contacts_create: WRITE,
   contacts_update: WRITE,

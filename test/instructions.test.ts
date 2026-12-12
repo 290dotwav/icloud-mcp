@@ -81,6 +81,7 @@ const EXPECTED_TOOLS: readonly string[] = [
   "contacts_commit",
   "contacts_create",
   "contacts_get",
+  "contacts_list",
   "contacts_search",
   "contacts_update",
   "dav_diagnose",

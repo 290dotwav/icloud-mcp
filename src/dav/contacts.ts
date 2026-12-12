@@ -69,6 +69,8 @@ import { displayNameFor, parseVCard } from "./vcard";
 import type {
   ContactAddress,
   ContactEmail,
+  ContactLabelledValue,
+  ContactSocialProfile,
   ContactName,
   ContactTel,
   ParsedContact,
@@ -139,6 +141,13 @@ const DUPLICATE_SIGNAL_RANK: Record<DuplicateSignal, number> = {
  */
 export const CONTACT_TERM_MAX_LENGTH = 200;
 
+/**
+ * The term a list-everything cursor is pinned to. It contains a character no
+ * caller can send through `normaliseTerm` meaningfully (a NUL), so a cursor
+ * minted by a listing cannot resume a search and the reverse.
+ */
+const LIST_ALL_TERM = "\u0000all";
+
 /** Which route produced a page of matches (D-62). */
 export type MatchPath = "server" | "local" | "mixed";
 
@@ -208,6 +217,10 @@ export interface ContactSummary {
   displayName: string;
   /** Every address on the card, with its labels. **Stranger-authored.** */
   emails: ContactEmail[];
+  /** `BDAY`, `YYYY-MM-DD` or `--MM-DD` (year unknown). **Stranger-authored.** */
+  birthday: string | null;
+  /** `"group"` for an Apple contact group, else null. **Stranger-authored.** */
+  kind: string | null;
 }
 
 /** One page of a contacts search. */
@@ -276,12 +289,33 @@ export interface ContactDetail extends ContactSummary {
   note: string | null;
   /** Every telephone number, with its labels. **Untrusted.** */
   tels: ContactTel[];
+  /** `NICKNAME`. **Untrusted.** */
+  nickname: string | null;
+  /** `TITLE` (job title). **Untrusted.** */
+  jobTitle: string | null;
+  /** Other dates (anniversary…), labelled. **Untrusted.** */
+  dates: ContactLabelledValue[];
+  /** Related names (spouse, child…), labelled. **Untrusted.** */
+  relatedNames: ContactLabelledValue[];
+  /** Web addresses, labelled. **Untrusted.** */
+  urls: ContactLabelledValue[];
+  /** Social profiles. **Untrusted.** */
+  socialProfiles: ContactSocialProfile[];
+  /** Whether the card carries a photo (the image is not returned). */
+  hasPhoto: boolean;
+  /** For a group card, the card uids of its members. **Untrusted.** */
+  memberUids: string[];
 }
 
 /** What one search call asks for. */
 export interface ContactSearchOptions {
   /** Matched against the display name and every email address. */
   term: string;
+  /**
+   * True to return EVERY card of every address book, in the same order and
+   * pages, with `term` ignored. Always the local route: nothing is filtered.
+   */
+  all?: boolean;
   /** Rows per page. Clamped rather than refused — see `clampPageSize`. */
   pageSize?: number;
   /** The `nextCursor` of a previous page, or absent for page one. */
@@ -1037,6 +1071,8 @@ function summaryFor(pending: PendingContact): ContactSummary {
     }),
     displayName: displayNameFor(pending.contact),
     emails: pending.contact.emails,
+    birthday: pending.contact.birthday,
+    kind: pending.contact.kind,
   };
 }
 
@@ -1062,6 +1098,14 @@ function detailFor(
     address: contact.address,
     note: contact.note,
     tels: contact.tels,
+    nickname: contact.nickname,
+    jobTitle: contact.jobTitle,
+    dates: contact.dates,
+    relatedNames: contact.relatedNames,
+    urls: contact.urls,
+    socialProfiles: contact.socialProfiles,
+    hasPhoto: contact.hasPhoto,
+    memberUids: contact.memberUids,
   };
 }
 
@@ -1123,7 +1167,8 @@ export async function searchContacts(
   // KV read discovery performs and before any outbound request. A blank term,
   // an over-long term and a cursor minted for a different search are all
   // refused without spending one unit of the connection budget.
-  const term = normaliseTerm(options.term);
+  const listAll = options.all === true;
+  const term = listAll ? LIST_ALL_TERM : normaliseTerm(options.term);
 
   let cursor: ContactsCursor | null = null;
   if (options.cursor !== undefined) {
@@ -1150,7 +1195,10 @@ export async function searchContacts(
       let cards: Array<{ url: string; body: string }>;
       let used: "server" | "local";
 
-      if (book.reports.includes(ADDRESS_BOOK_QUERY_REPORT)) {
+      if (listAll) {
+        cards = await localRoute(book, davFetch);
+        used = "local";
+      } else if (book.reports.includes(ADDRESS_BOOK_QUERY_REPORT)) {
         try {
           cards = await serverRoute(book, term, davFetch);
           used = "server";
@@ -1175,7 +1223,7 @@ export async function searchContacts(
         // The server route returns what the server matched; re-filtering it
         // here would silently narrow a set this server did not compute and
         // would make the agreement assertion compare a function with itself.
-        if (used === "local" && !matchesContact(contact, term)) continue;
+        if (!listAll && used === "local" && !matchesContact(contact, term)) continue;
 
         pending.push({
           key: {

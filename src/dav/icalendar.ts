@@ -1418,6 +1418,48 @@ function usZone(
 }
 
 /**
+ * One `VTIMEZONE` in the European Union shape (Directive 2000/84/EC): summer
+ * time begins on the last Sunday in March and ends on the last Sunday in
+ * October, both at 01:00 UTC. `startLocal` and `endLocal` are those instants
+ * written in the local time in force just before each change, which is what a
+ * `DTSTART` inside a `DAYLIGHT` or `STANDARD` block means.
+ */
+function euZone(
+  tzid: string,
+  standardName: string,
+  standardOffset: string,
+  daylightName: string,
+  daylightOffset: string,
+  startLocal: string,
+  endLocal: string,
+): string {
+  return zoneBlock(
+    "BEGIN:VTIMEZONE",
+    `TZID:${tzid}`,
+    "BEGIN:DAYLIGHT",
+    `TZOFFSETFROM:${standardOffset}`,
+    `TZOFFSETTO:${daylightOffset}`,
+    `TZNAME:${daylightName}`,
+    `DTSTART:19700329T${startLocal}`,
+    "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU",
+    "END:DAYLIGHT",
+    "BEGIN:STANDARD",
+    `TZOFFSETFROM:${daylightOffset}`,
+    `TZOFFSETTO:${standardOffset}`,
+    `TZNAME:${standardName}`,
+    `DTSTART:19701025T${endLocal}`,
+    "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU",
+    "END:STANDARD",
+    "END:VTIMEZONE",
+  );
+}
+
+/** Central European Time: 02:00 CET to 03:00 CEST, 03:00 CEST to 02:00 CET. */
+function cetZone(tzid: string): string {
+  return euZone(tzid, "CET", "+0100", "CEST", "+0200", "020000", "030000");
+}
+
+/**
  * The zones this server can anchor a created event to, and their definitions.
  *
  * **A BOUNDED TABLE, and the bound is the design rather than a shortcut.**
@@ -1464,6 +1506,33 @@ export const VTIMEZONE_ALLOWLIST: Readonly<Record<string, string>> =
       "-0800",
       "PDT",
       "-0700",
+    ),
+    // Added 2026-12-12 at the owner's request, so an event can be written in
+    // Paris time directly instead of converted to UTC by hand.
+    "Europe/Paris": cetZone("Europe/Paris"),
+    "Europe/Berlin": cetZone("Europe/Berlin"),
+    "Europe/Brussels": cetZone("Europe/Brussels"),
+    "Europe/Amsterdam": cetZone("Europe/Amsterdam"),
+    "Europe/Madrid": cetZone("Europe/Madrid"),
+    "Europe/Rome": cetZone("Europe/Rome"),
+    "Europe/Zurich": cetZone("Europe/Zurich"),
+    "Europe/London": euZone(
+      "Europe/London",
+      "GMT",
+      "+0000",
+      "BST",
+      "+0100",
+      "010000",
+      "020000",
+    ),
+    "Europe/Lisbon": euZone(
+      "Europe/Lisbon",
+      "WET",
+      "+0000",
+      "WEST",
+      "+0100",
+      "010000",
+      "020000",
     ),
     // One rule and no transitions. Present because "put it at 14:00 UTC" is a
     // real request and the alternative is refusing the one zone that needs no
@@ -2191,6 +2260,47 @@ function sequenceOfComponent(component: IcalComponent): number | null {
  * `ical-jsdate` rule bans — the hazard there is a conversion that reads fields
  * in the host machine's zone, not the existence of a clock.
  */
+/**
+ * A repetition for a NEW event (added 2026-12-12 at the owner's request).
+ *
+ * A closed shape rather than a free RRULE string: four frequencies, a whole
+ * interval, and at most one end (a count or a last date). Nothing a caller
+ * sends is spliced into the property as text.
+ */
+export interface EventRecurrence {
+  frequency: "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY";
+  /** Every N periods. Default 1. */
+  interval?: number;
+  /** How many occurrences in all, the first included. */
+  count?: number;
+  /** Last day an occurrence may start on, `YYYY-MM-DD`. */
+  untilDate?: string;
+}
+
+/**
+ * Add one `RRULE` to a freshly built event. For a timed event the last date is
+ * written as the end of that day in UTC, which RFC 5545 §3.3.10 requires when
+ * `DTSTART` carries a zone; for an all-day event it is written as a DATE.
+ */
+export function applyRecurrence(
+  vevent: IcalComponent,
+  recurrence: EventRecurrence,
+  allDay: boolean,
+): void {
+  const parts = [`FREQ=${recurrence.frequency}`];
+  if (recurrence.interval !== undefined && recurrence.interval > 1) {
+    parts.push(`INTERVAL=${Math.floor(recurrence.interval)}`);
+  }
+  if (recurrence.count !== undefined) {
+    parts.push(`COUNT=${Math.floor(recurrence.count)}`);
+  } else if (recurrence.untilDate !== undefined) {
+    const day = recurrence.untilDate.replace(/-/g, "");
+    if (!/^\d{8}$/.test(day)) throw new DavConnectError();
+    parts.push(allDay ? `UNTIL=${day}` : `UNTIL=${day}T235959Z`);
+  }
+  vevent.addPropertyWithValue("rrule", ICAL.Recur.fromString(parts.join(";")));
+}
+
 export function buildVEvent(input: BuildEventInput): IcalComponent {
   const vevent = new ICAL.Component("vevent");
 

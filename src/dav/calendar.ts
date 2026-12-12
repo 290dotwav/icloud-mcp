@@ -72,6 +72,7 @@ import {
   applyEventChange,
   applyExdate,
   applyOccurrenceOverride,
+  applyRecurrence,
   applyReply,
   buildVEvent,
   countOccurrences,
@@ -100,6 +101,7 @@ import type {
   BuildEventInput,
   BuildParticipants,
   EventParticipant,
+  EventRecurrence,
   EventTime,
   Occurrence,
   OccurrenceCounts,
@@ -5783,6 +5785,11 @@ export function planCreateTarget(calendarId: string): EventRef {
 export interface CreateEventInput {
   /** The opaque id `calendar_list_calendars` minted. */
   calendarId: string;
+  /**
+   * How the event repeats, or absent for a single occurrence. Only the
+   * UNGATED path (no attendees) carries one: the tool refuses the pair.
+   */
+  recurrence?: EventRecurrence;
   /** The title, verbatim. */
   summary: string;
   /** `YYYY-MM-DDTHH:MM:SS`, read in `tzid`. */
@@ -5952,6 +5959,9 @@ export async function createEvent(
   // one `UID` property either way.
   if (input.uid !== undefined) {
     vevent.updatePropertyWithValue("uid", input.uid);
+  }
+  if (input.recurrence !== undefined) {
+    applyRecurrence(vevent, input.recurrence, allDay);
   }
   const uid = String(vevent.getFirstPropertyValue("uid"));
   const iCalString = serializeCalendarResource(vevent, zone);

@@ -144,6 +144,90 @@ export interface ParsedContact {
   emails: ContactEmail[];
   /** Every `TEL` property, in document order. */
   tels: ContactTel[];
+  /** `NICKNAME`, verbatim. Untrusted. */
+  nickname: string | null;
+  /** `TITLE` (job title), verbatim. Untrusted. */
+  jobTitle: string | null;
+  /**
+   * `BDAY` as `YYYY-MM-DD`, or `--MM-DD` when the card says the year is not
+   * known (Apple's `X-APPLE-OMIT-YEAR` parameter). Null when absent or not a
+   * date this module can read.
+   */
+  birthday: string | null;
+  /** Every other date (`X-ABDATE`, `ANNIVERSARY`), with its label. */
+  dates: ContactLabelledValue[];
+  /** Every related name (`X-ABRELATEDNAMES`, `RELATED`), with its label. */
+  relatedNames: ContactLabelledValue[];
+  /** Every `URL`, with its label. */
+  urls: ContactLabelledValue[];
+  /** Every `X-SOCIALPROFILE`: service, user name and address. */
+  socialProfiles: ContactSocialProfile[];
+  /**
+   * Whether the card carries a `PHOTO`. The image itself is not returned: it is
+   * tens of kilobytes of encoded bytes that would fill the model's context.
+   */
+  hasPhoto: boolean;
+  /**
+   * `X-ADDRESSBOOKSERVER-KIND` (or `KIND`), lower-cased: `"group"` for an Apple
+   * contact group, null for an ordinary person card.
+   */
+  kind: string | null;
+  /**
+   * For a group card: the card uids of its members, read from
+   * `X-ADDRESSBOOKSERVER-MEMBER` with the `urn:uuid:` prefix removed.
+   */
+  memberUids: string[];
+}
+
+/**
+ * The fields added on 2026-12-12 (birthday and the rest), all empty. For code
+ * that builds a `ParsedContact` projection by hand and reads none of them.
+ */
+export const NO_EXTRA_CONTACT_FIELDS: Pick<
+  ParsedContact,
+  | "nickname"
+  | "jobTitle"
+  | "birthday"
+  | "dates"
+  | "relatedNames"
+  | "urls"
+  | "socialProfiles"
+  | "hasPhoto"
+  | "kind"
+  | "memberUids"
+> = Object.freeze({
+  nickname: null,
+  jobTitle: null,
+  birthday: null,
+  dates: [],
+  relatedNames: [],
+  urls: [],
+  socialProfiles: [],
+  hasPhoto: false,
+  kind: null,
+  memberUids: [],
+});
+
+/** One labelled value: a date, a related name or an address. Untrusted. */
+export interface ContactLabelledValue {
+  /** The value, verbatim (a date is normalised to `YYYY-MM-DD` / `--MM-DD`). */
+  value: string | null;
+  /**
+   * The label: Apple's `X-ABLabel` in the same `itemN.` group, with the
+   * `_$!<...>!$_` wrapper of Apple's built-in labels removed, else the first
+   * `TYPE` parameter, else null.
+   */
+  label: string | null;
+}
+
+/** One social profile. Untrusted. */
+export interface ContactSocialProfile {
+  /** The `TYPE` parameter, e.g. `instagram`. */
+  service: string | null;
+  /** The `X-USER` parameter. */
+  user: string | null;
+  /** The property value, usually an address. */
+  url: string | null;
 }
 
 /**
@@ -179,7 +263,95 @@ export function parseVCard(vcfText: string): ParsedContact {
     note: textOf(card.getFirstPropertyValue("note")),
     emails: valuesFrom(card.getAllProperties("email")),
     tels: valuesFrom(card.getAllProperties("tel")),
+    nickname: textOf(card.getFirstPropertyValue("nickname")),
+    jobTitle: textOf(card.getFirstPropertyValue("title")),
+    birthday: dateOfProperty(card.getFirstProperty("bday")),
+    dates: labelledFrom(card, ["x-abdate", "anniversary"], true),
+    relatedNames: labelledFrom(card, ["x-abrelatednames", "related"], false),
+    urls: labelledFrom(card, ["url"], false),
+    socialProfiles: card.getAllProperties("x-socialprofile").map((property) => ({
+      service: firstParameter(property, "type"),
+      user: firstParameter(property, "x-user"),
+      url: textOf(property.getFirstValue()),
+    })),
+    hasPhoto: card.getFirstProperty("photo") !== null,
+    kind: kindOf(card),
+    memberUids: card
+      .getAllProperties("x-addressbookserver-member")
+      .map((property) => textOf(property.getFirstValue()))
+      .filter((value): value is string => value !== null)
+      .map((value) => value.replace(/^urn:uuid:/i, "")),
   };
+}
+
+/**
+ * A date-valued property as `YYYY-MM-DD`, or `--MM-DD` when Apple's
+ * `X-APPLE-OMIT-YEAR` says the year is a placeholder. The library hands a typed
+ * date back as an object, so its string form is read, and only a form that is
+ * recognisably a date is returned: anything else is reported as absent rather
+ * than coerced.
+ */
+function dateOfProperty(property: IcalProperty | null): string | null {
+  if (property === null) return null;
+  const raw = property.getFirstValue();
+  let text: string | null = null;
+  if (typeof raw === "string") text = raw;
+  else if (raw !== null && raw !== undefined && typeof raw === "object") {
+    text = String(raw);
+  }
+  if (text === null) return null;
+  const compact = text.trim().match(/^(\d{4})-?(\d{2})-?(\d{2})/);
+  const noYear = text.trim().match(/^--(\d{2})-?(\d{2})/);
+  if (noYear !== null) return `--${noYear[1]}-${noYear[2]}`;
+  if (compact === null) return null;
+  const omit = firstParameter(property, "x-apple-omit-year");
+  if (omit !== null && omit === compact[1]) return `--${compact[2]}-${compact[3]}`;
+  return `${compact[1]}-${compact[2]}-${compact[3]}`;
+}
+
+/**
+ * Every property of the given names, each with the label Apple attaches
+ * through an `itemN.X-ABLabel` in the same group, else its first `TYPE`.
+ */
+function labelledFrom(
+  card: IcalComponent,
+  names: string[],
+  isDate: boolean,
+): ContactLabelledValue[] {
+  const labels = new Map<string, string>();
+  for (const property of card.getAllProperties("x-ablabel")) {
+    const group = firstParameter(property, "group");
+    const value = textOf(property.getFirstValue());
+    if (group !== null && value !== null) labels.set(group, cleanLabel(value));
+  }
+  const out: ContactLabelledValue[] = [];
+  for (const name of names) {
+    for (const property of card.getAllProperties(name)) {
+      const group = firstParameter(property, "group");
+      const label =
+        (group !== null ? labels.get(group) : undefined) ??
+        firstParameter(property, "type");
+      out.push({
+        value: isDate ? dateOfProperty(property) : textOf(property.getFirstValue()),
+        label: label ?? null,
+      });
+    }
+  }
+  return out;
+}
+
+/** Apple's built-in labels are stored as `_$!<Name>!$_`; keep `Name`. */
+function cleanLabel(value: string): string {
+  const built = value.match(/^_\$!<(.*)>!\$_$/);
+  return built !== null ? built[1]! : value;
+}
+
+/** `X-ADDRESSBOOKSERVER-KIND`, else `KIND`, lower-cased, or null. */
+function kindOf(card: IcalComponent): string | null {
+  const value =
+    textOf(card.getFirstPropertyValue("x-addressbookserver-kind")) ??
+    textOf(card.getFirstPropertyValue("kind"));
+  return value === null ? null : value.toLowerCase();
 }
 
 /**

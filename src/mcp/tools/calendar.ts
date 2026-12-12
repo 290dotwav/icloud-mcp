@@ -6775,7 +6775,7 @@ export function registerCalendarTools(
           tzid: z
             .string()
             .describe(
-              "IANA zone the wall clocks are read in, e.g. America/Chicago. A " +
+              "IANA zone the wall clocks are read in, e.g. Europe/Paris. A " +
                 "zone this server holds no definition for is reported back as " +
                 "unsupportedTimezone and nothing is written. Unused with allDay.",
             ),
@@ -6817,6 +6817,22 @@ export function registerCalendarTools(
             "Reminders to set on the event, e.g. " +
               "[{minutesBefore:15,action:'display'}]. Omit for none.",
           ),
+          recurrence: z
+            .strictObject({
+              frequency: z.enum(["DAILY", "WEEKLY", "MONTHLY", "YEARLY"]),
+              interval: z.number().int().min(1).max(99).optional(),
+              count: z.number().int().min(1).max(1000).optional(),
+              untilDate: z
+                .string()
+                .regex(/^\d{4}-\d{2}-\d{2}$/, "expected YYYY-MM-DD")
+                .optional(),
+            })
+            .optional()
+            .describe(
+              "Make it repeat, e.g. {frequency:'YEARLY'} for a birthday. " +
+                "interval = every N periods; end with count OR untilDate " +
+                "(YYYY-MM-DD), or neither for no end. Not with attendees.",
+            ),
         })
         // Refused at the SCHEMA, so an inverted range never reaches the handler
         // body — which means it never reaches the KV read discovery performs or
@@ -6825,7 +6841,19 @@ export function registerCalendarTools(
         // fixed-width YYYY-MM-DDTHH:MM:SS, which is what the regex guarantees.
         .refine(({ startLocal, endLocal }) => endLocal >= startLocal, {
           message: "endLocal must not be before startLocal",
-        }),
+        })
+        .refine(
+          ({ recurrence }) =>
+            recurrence === undefined ||
+            recurrence.count === undefined ||
+            recurrence.untilDate === undefined,
+          { message: "recurrence takes count or untilDate, not both" },
+        )
+        .refine(
+          ({ recurrence, attendees }) =>
+            recurrence === undefined || (attendees ?? []).length === 0,
+          { message: "a repeating event cannot carry attendees here" },
+        ),
     },
     async ({
       calendarId,
@@ -6838,6 +6866,7 @@ export function registerCalendarTools(
       description,
       attendees,
       alarms,
+      recurrence,
     }) => {
       try {
         // Who this call acts for. First, so a refused principal reads
@@ -6870,6 +6899,7 @@ export function registerCalendarTools(
               location,
               description,
               alarms,
+              recurrence,
             }),
           );
         }

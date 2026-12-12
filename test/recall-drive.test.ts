@@ -379,6 +379,7 @@ const NOT_DRIVEN: ReadonlyArray<{ name: string; reason: string }> = [
   { name: "calendar_commit", reason: NOT_MAIL },
   { name: "contacts_search", reason: NOT_MAIL },
   { name: "contacts_get", reason: NOT_MAIL },
+  { name: "contacts_list", reason: NOT_MAIL },
   { name: "contacts_create", reason: NOT_MAIL },
   { name: "contacts_update", reason: NOT_MAIL },
   { name: "contacts_commit", reason: NOT_MAIL },

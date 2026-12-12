@@ -1588,9 +1588,11 @@ describe("searchContacts", () => {
     // interface, which shows up in a diff.
     expect(Object.keys(row).sort()).toEqual([
       "addressBookId",
+      "birthday",
       "displayName",
       "emails",
       "id",
+      "kind",
     ]);
   });
 
@@ -2209,6 +2211,8 @@ function sampleRow(overrides: Partial<ContactSummary> = {}): ContactSummary {
     emails: [
       { value: "someone@example.invalid", types: ["INTERNET"], group: null },
     ],
+    birthday: null,
+    kind: null,
     ...overrides,
   };
 }
@@ -2253,6 +2257,14 @@ function sampleDetail(overrides: Partial<ContactDetail> = {}): ContactDetail {
     },
     note: HOSTILE_NOTE,
     tels: [{ value: "+1-555-0100", types: ["CELL"], group: "item2" }],
+    nickname: null,
+    jobTitle: null,
+    dates: [],
+    relatedNames: [],
+    urls: [],
+    socialProfiles: [],
+    hasPhoto: false,
+    memberUids: [],
     ...overrides,
   };
 }
@@ -2471,6 +2483,7 @@ describe("the contacts registrations", () => {
       "contacts_commit",
       "contacts_create",
       "contacts_get",
+      "contacts_list",
       "contacts_search",
       "contacts_update",
     ]);

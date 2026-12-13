@@ -7206,9 +7206,12 @@ export function registerCalendarTools(
       // which is why "one per call" lives on the parameter below rather than here:
       // 02-18's rule puts a parameter's own meaning on the parameter, and the
       // ceiling is what stops a description becoming a tax paid on every call.
+      //
+      // The owner's rule (2026-12-11, applied here 2026-12-13): the user sees the
+      // preview and says yes before the delete is committed, as for one event.
       description:
-        "Preview deleting ONE calendar and everything in it. Writes nothing; " +
-        "returns a confirmation for calendar_commit. The default calendar is " +
+        "Preview deleting ONE calendar and all in it. Writes nothing. " +
+        "calendar_commit only after the user's yes. The default calendar is " +
         `not exempt. ${CALENDAR_UNTRUSTED_NOTICE}`,
       // STRICT, on `calendar_delete_event`'s own argument. Zod's default object
       // mode DROPS an unknown key silently, so a caller that supplied an `ids`

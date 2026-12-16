@@ -1,0 +1,58 @@
+// FG's deployment config (owner decision, 2026-12-16). Copy it to
+// wrangler.jsonc before `npm run deploy`. It holds ids only, never a secret:
+// the secrets are set on the Worker itself.
+//
+// Recall is left out on purpose, to avoid any usage charge: no vector index
+// and no model binding, and the two recall tools are switched off. The step
+// that builds the index runs nothing when the bindings are absent.
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "icloud-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "mcp.290studios.com", "custom_domain": true }
+  ],
+  "vars": {
+    "R2_ACCOUNT_ID": "ffcf7be1cdbf73fe99518e2b018b95e7",
+    "ALLOWED_APPLE_IDS_SEED": "[\"fgmuller@icloud.com\"]",
+    "ENABLE_RISKY_TOOLS": "calendar_delete_event,outlook_delete_event,mail_send_preview,mail_send_commit,mail_unattended_moves",
+    "DISABLED_TOOLS": "mail_recall,mail_recall_backfill",
+    "MCP_READ_ONLY": "false",
+    "OUTLOOK_CLIENT_ID": "557cd696-46bf-4b31-8831-6d6f31c1e74f"
+  },
+  "kv_namespaces": [
+    { "binding": "OAUTH_KV", "id": "2a7a3524191545a8aa8f6a90c64d0fa6" },
+    { "binding": "DAV_CACHE", "id": "3e1886d315864e259c42a19d4f6ec00d" },
+    { "binding": "CONFIRM_KV", "id": "4cb7d244edb6451489205726fa44c7a6" },
+    { "binding": "ALLOW_LIST_KV", "id": "d2aeea8f384d44fab0735f8500638c69" },
+    { "binding": "SAVE_LINK_KV", "id": "0d84e1307edd40c4acc868988a9236ca" },
+    { "binding": "OUTLOOK_KV", "id": "644016ec31344ee1a2580542e0665fff" }
+  ],
+  "r2_buckets": [
+    { "binding": "ATTACHMENT_STAGING", "bucket_name": "icloud-mcp-attachments" }
+  ],
+  "ratelimits": [
+    { "name": "LOGIN_IP_LIMITER", "namespace_id": "2001", "simple": { "limit": 5, "period": 60 } },
+    { "name": "LOGIN_ID_LIMITER", "namespace_id": "2002", "simple": { "limit": 3, "period": 60 } },
+    { "name": "SAVE_IP_LIMITER", "namespace_id": "2003", "simple": { "limit": 30, "period": 60 } }
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "USER_AGENT", "class_name": "UserAgent" }
+    ]
+  },
+  "exports": {
+    "UserAgent": { "type": "durable-object", "storage": "sqlite" }
+  },
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": true }
+  },
+  "services": [
+    { "binding": "SELF", "service": "icloud-mcp" }
+  ]
+}

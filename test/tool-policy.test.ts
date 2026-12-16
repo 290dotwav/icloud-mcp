@@ -72,14 +72,17 @@ describe("the catalogue", () => {
     expect([...ALL_NAMES].sort()).toEqual([...registered].sort());
   });
 
-  it("names exactly the five risky tools the owner chose", () => {
+  it("names exactly the risky tools the owner chose", () => {
     expect([...RISKY_TOOLS].sort()).toEqual(
       [
         "calendar_delete_calendar",
         "calendar_delete_event",
         "calendar_respond_to_invitation",
         "mail_delete_draft",
+        "mail_send_commit",
+        "mail_send_preview",
         "mail_trash",
+        "outlook_delete_event",
       ].sort(),
     );
     expect([...CAPABILITIES]).toEqual(["calendar_attendees", "mail_unattended_moves"]);

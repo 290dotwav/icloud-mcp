@@ -104,8 +104,25 @@ const EXPECTED_TOOLS: readonly string[] = [
   "mail_recall",
   "mail_recall_backfill",
   "mail_save_attachment",
+  "mail_send_commit",
+  "mail_send_preview",
   "mail_stage_attachment",
   "mail_trash",
+  "outlook_commit",
+  "outlook_connect",
+  "outlook_create_draft",
+  "outlook_create_event",
+  "outlook_delete_event",
+  "outlook_disconnect",
+  "outlook_find",
+  "outlook_get_message",
+  "outlook_list_calendars",
+  "outlook_list_events",
+  "outlook_list_folders",
+  "outlook_list_messages",
+  "outlook_move",
+  "outlook_status",
+  "outlook_update_event",
   "rules_add",
   "rules_commit",
   "rules_list",
@@ -264,7 +281,7 @@ describe("the instructions still state every boundary", () => {
   // meaningless while leaving the clauses this table pins intact passes. What it
   // catches is deletion, which is the failure mode that actually happens.
   const REQUIRED = [
-    ["cannot send mail", "It cannot send mail. Ever."],
+    ["sends only after an explicit yes", "It sends mail only after the user's explicit yes to the exact message"],
     ["reading does not mark read", "Reading mail never marks it read."],
     // Phase 20, owner-approved 2026-09-26. Reading still never changes read
     // status; one tool now does, and only when the user asks. The clause pinned

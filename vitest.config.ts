@@ -118,6 +118,10 @@ export default defineConfig({
                 // "test-save-link-key-32-bytes-fake".
                 SAVE_LINK_SEAL_KEY: "dGVzdC1zYXZlLWxpbmsta2V5LTMyLWJ5dGVzLWZha2U",
 
+                // The Outlook seal key (owner decision, 2026-12-16), plainly
+                // fake. Any string of 16 characters or more is accepted.
+                OUTLOOK_SEAL_KEY: "test-outlook-seal-key-not-real",
+
                 // The SEED half of the allow list, as the JSON array string the
                 // real `vars` entry holds. The single write-only Secret this
                 // replaces is gone from every file in this repository.

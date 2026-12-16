@@ -202,6 +202,14 @@ export function createRecallStore(index: Vectorize): RecallStore {
   };
 }
 
+/**
+ * True when this deployment declares the index binding. A deployment may leave
+ * recall out to avoid any usage charge (owner decision, 2026-12-16).
+ */
+export function recallStoreBound(): boolean {
+  return (env as unknown as Record<string, unknown>).RECALL_INDEX !== undefined;
+}
+
 /** The production store, over the real binding. */
 export function recallStore(): RecallStore {
   return createRecallStore(env.RECALL_INDEX);

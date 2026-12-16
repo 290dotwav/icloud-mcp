@@ -202,12 +202,15 @@ tool; this map does not repeat it.
 | `contacts.ts` | Contacts: the reads. It also calls the write registrar below. |
 | `contacts-write.ts` | Contacts: create and update previews, and the contact commit. |
 | `rules.ts` | Rules: list, add with a preview, commit, remove, and test a rule. |
+| `outlook.ts` | Outlook (2026-12-16): connect, folders, messages, search, read, move of read mail, drafts, calendars, events, and the Outlook commit for event changes and deletions. |
+| `send.ts` | Sending (2026-12-16): the send preview and the send commit, iCloud or Outlook, only after the person's explicit yes. |
 
 ### IMAP (`mail/`)
 
 | File | Role |
 |------|------|
-| `socket.ts` | **The only module that may open a TCP socket.** `connectImap()` takes no parameters. |
+| `socket.ts` | **The only module that may open a TCP socket.** `connectImap()` and `connectSmtpSubmission()` take no parameters. |
+| `smtp.ts` | The iCloud send (2026-12-16): one submission connection, the TLS upgrade, sign-in, one message, QUIT. Reached only from the send commit. |
 | `service.ts` | **The two session orchestrators** over one private core: read (`withMailSession`, `withMailSessionOver`) and mutating (`withMutatingMailbox`, `withMutatingMailboxOver`), plus `createSessionGate`. The sole draft-write site, and the one place a mailbox is opened in the mutating form. |
 | `triage.ts` | **The only user of the mutating orchestrator.** Hands out verbs, never a session: mark one message read or unread, flag or unflag one message, move a list of messages (a copy, then the removal of that one original), and move one draft to Trash. Fetches no message body. |
 | `imap-session.ts` | The IMAP wire conversation over a `DuplexLike` (socket-free, no logging). |
@@ -287,6 +290,15 @@ tool; this map does not repeat it.
 |------|------|
 | `r2.ts` | The staging bucket: put, get and delete, always outside the mail session. |
 | `presign.ts` | Presigned uploads (`aws4fetch`); the only reader of the two R2 credentials. |
+
+### Outlook (`outlook/`)
+
+| File | Role |
+|------|------|
+| `microsoft.ts` | Microsoft sign-in (public client, PKCE), each person's sealed refresh token, and the Graph call in Paris time. |
+| `seal.ts` | AES-GCM sealing for the tokens, the sign-in state and the pending actions. |
+| `pending.ts` | Actions waiting for the person's yes: a send, an Outlook event change or deletion. Stored under the caller's user id, five minutes, once. |
+| `route.ts` | The page Microsoft sends the person back to after they allow Outlook. |
 
 ### Subscription feeds (`feed/`)
 

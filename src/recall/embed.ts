@@ -82,6 +82,14 @@ export function createEmbedder(ai: Ai): Embedder {
   };
 }
 
+/**
+ * True when this deployment declares the model binding. A deployment may leave
+ * recall out to avoid any usage charge (owner decision, 2026-12-16).
+ */
+export function embedderBound(): boolean {
+  return (env as unknown as Record<string, unknown>).AI !== undefined;
+}
+
 /** The production embedder, over the real binding. */
 export function embedder(): Embedder {
   return createEmbedder(env.AI);

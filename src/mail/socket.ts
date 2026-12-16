@@ -37,6 +37,26 @@ export function connectImap(): Socket {
 }
 
 /**
+ * Opens the iCloud SMTP submission socket, for the send path only (owner
+ * decision, 2026-12-16: a mail may be sent, and only after the person said yes
+ * to that exact message).
+ *
+ * Apple serves submission on one port only, and only with the opportunistic
+ * TLS upgrade, so this is the one place in the tree that asks for that mode.
+ * The upgrade itself happens in `./smtp.ts`, before any credential is written.
+ * Like `connectImap`, it takes no parameters: host, port and mode are literals.
+ */
+export function connectSmtpSubmission(): Socket {
+  return connect(
+    { hostname: SMTP_HOSTNAME, port: SMTP_SUBMISSION_PORT },
+    { secureTransport: "starttls", allowHalfOpen: false },
+  );
+}
+
+const SMTP_HOSTNAME = "smtp.mail.me.com";
+const SMTP_SUBMISSION_PORT = 587;
+
+/**
  * The endpoint facts the diagnostic reports back to the caller.
  *
  * These are the values actually passed to the connect call above, exported so

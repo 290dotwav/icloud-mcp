@@ -287,6 +287,8 @@ const LEASED: ReadonlyArray<{
 ];
 
 /** Why a rules tool other than the test takes no lease. */
+const OUTLOOK_REASON =
+  "Outlook goes through Microsoft Graph, and the send through its own submission connection; no iCloud IMAP session (owner decision, 2026-12-16)";
 const RULES_REASON = "reaches the person's own object only; opens no mail session (Phase 28, D-25)";
 
 /** Why a calendar or contacts tool takes no lease. */
@@ -404,6 +406,23 @@ const NOT_LEASED: ReadonlyArray<{ name: string; reason: string; args: Args }> = 
     args: { confirmToken: "not-a-confirmation", rule: LEASE_RULE },
   },
   { name: "rules_remove", reason: RULES_REASON, args: { ruleId: "no-such-rule" } },
+  { name: "outlook_connect", reason: OUTLOOK_REASON, args: {} },
+  { name: "outlook_status", reason: OUTLOOK_REASON, args: {} },
+  { name: "outlook_disconnect", reason: OUTLOOK_REASON, args: {} },
+  { name: "outlook_list_folders", reason: OUTLOOK_REASON, args: {} },
+  { name: "outlook_list_messages", reason: OUTLOOK_REASON, args: {} },
+  { name: "outlook_find", reason: OUTLOOK_REASON, args: {"query": "x"} },
+  { name: "outlook_get_message", reason: OUTLOOK_REASON, args: {"id": "x"} },
+  { name: "outlook_move", reason: OUTLOOK_REASON, args: {"ids": ["x"], "destination": "inbox"} },
+  { name: "outlook_create_draft", reason: OUTLOOK_REASON, args: {"text": "x"} },
+  { name: "outlook_list_calendars", reason: OUTLOOK_REASON, args: {} },
+  { name: "outlook_list_events", reason: OUTLOOK_REASON, args: {"from": "2026-12-01", "to": "2026-12-02"} },
+  { name: "outlook_create_event", reason: OUTLOOK_REASON, args: {"subject": "x", "date": "2026-12-01"} },
+  { name: "outlook_update_event", reason: OUTLOOK_REASON, args: {"id": "x", "subject": "y"} },
+  { name: "outlook_delete_event", reason: OUTLOOK_REASON, args: {"id": "x"} },
+  { name: "outlook_commit", reason: OUTLOOK_REASON, args: {"confirmation": "not-a-confirmation-xx"} },
+  { name: "mail_send_preview", reason: OUTLOOK_REASON, args: {"account": "outlook", "to": ["a@example.com"], "subject": "s", "text": "t"} },
+  { name: "mail_send_commit", reason: OUTLOOK_REASON, args: {"confirmation": "not-a-confirmation-xx"} },
 ];
 
 /** The fixed answer every leased tool gives while another request holds the lease. */

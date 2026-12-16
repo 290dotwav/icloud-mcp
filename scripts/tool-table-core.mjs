@@ -191,6 +191,56 @@ export const TOOL_GROUPS = Object.freeze([
         "Try a rule on your newest 25 inbox messages and say what it would do. Writes nothing."],
     ],
   ),
+  group(
+    "Sending",
+    "Sending exists only behind the person's explicit yes (owner decision,\n" +
+      "2026-12-16). The preview sends nothing; the commit sends exactly what the\n" +
+      "preview showed, once, within five minutes.",
+    [
+      ["mail_send_preview",
+        "**Preview** one mail from iCloud or Outlook: account, sender, every recipient, subject and full text. Sends nothing. Apply with `mail_send_commit` after the person says yes."],
+      ["mail_send_commit",
+        "Send the previewed mail exactly as shown, once, using its confirmation."],
+    ],
+  ),
+  group(
+    "Outlook",
+    "The same person's Outlook.com mailbox and calendar, through Microsoft Graph\n" +
+      "(owner decision, 2026-12-16). Reading never marks mail read; nothing is\n" +
+      "deleted for good; events are in Paris time and never carry an attendee.",
+    [
+      ["outlook_connect",
+        "Give the Microsoft sign-in link that connects Outlook (valid 10 minutes), and say whether it is already connected."],
+      ["outlook_status",
+        "Say whether Outlook is connected, and which address."],
+      ["outlook_disconnect",
+        "Forget the Outlook connection on this server."],
+      ["outlook_list_folders",
+        "List Outlook mail folders with unread and total counts."],
+      ["outlook_list_messages",
+        "List one folder's messages, newest first, optionally only unread or only read. Never marks mail read."],
+      ["outlook_find",
+        "Search the whole Outlook mailbox. Never marks mail read."],
+      ["outlook_get_message",
+        "Read one message in full, as plain text. It stays unread if it was unread."],
+      ["outlook_move",
+        "File already-read messages into another folder (never unread ones, never Deleted Items or Junk)."],
+      ["outlook_create_draft",
+        "Write a draft, new or threaded reply, in Drafts. Sends nothing."],
+      ["outlook_list_calendars",
+        "List the Outlook calendars."],
+      ["outlook_list_events",
+        "List events between two dates in Paris time, repeating events expanded."],
+      ["outlook_create_event",
+        "Add an event in Paris time with no attendee; refuses a same-subject event on the same day unless told otherwise."],
+      ["outlook_update_event",
+        "**Preview** a change to one event. Writes nothing until `outlook_commit`."],
+      ["outlook_delete_event",
+        "**Preview** deleting one event. Writes nothing until `outlook_commit`."],
+      ["outlook_commit",
+        "Apply a previewed Outlook event change or deletion, using its confirmation."],
+    ],
+  ),
 ]);
 
 /**

@@ -416,6 +416,36 @@ not. The argument is written down here so nobody has to work it out again.
    refactor: a second address the job reads, a recipient other than From, a copy to anyone, and
    sending the reply.
 
+#### Sending after an explicit yes, and Outlook (owner decision, 2026-12-16)
+
+The owner reversed "no sending, ever" on 2026-12-16, in his own words: sending
+must be possible again, but only with his explicit agreement. §2's reason still
+holds, and the design keeps the person in front of every message:
+
+1. **Preview, then yes.** `mail_send_preview` shows the exact message (account,
+   sender, every recipient, subject, text) and stores it sealed for five minutes
+   under the caller's own user id. `mail_send_commit` takes only the
+   confirmation, reads the message back from the store, never from its own
+   arguments, deletes it, then sends. One confirmation sends once. The model is
+   told to call the commit only after the user said yes to that exact preview.
+   Both tools are risky and off unless `ENABLE_RISKY_TOOLS` names them.
+2. **Where the send goes.** iCloud: submission on port 587 with the TLS upgrade,
+   from `src/mail/socket.ts` (the one socket importer, still parameterless) and
+   `src/mail/smtp.ts`. Those two files are the only ones where §1's transport
+   tokens and the submission port are allowed (`SMTP_SEND_FILES` in the scan).
+   Implicit TLS stays the only IMAP path. Outlook: Microsoft Graph sendMail or
+   reply. If the upgrade proves unreliable on this runtime (workerd#2712), the
+   answer is a draft, never a cleartext path.
+3. **Outlook.** A personal Microsoft account through Graph, with OAuth (public
+   client, PKCE, no secret). The refresh token is sealed with
+   `OUTLOOK_SEAL_KEY` and stored in `OUTLOOK_KV` under the user id. Reading
+   never changes read status. Moves refuse Trash and Junk and move only mail
+   already read. Nothing deletes mail. Events are written in Paris time with no
+   attendees; changing or deleting one is previewed and committed with
+   `outlook_commit`, and an event with attendees is refused.
+4. **Widening is a decision.** Sending without the preview, a second send path,
+   or attendees on Outlook events.
+
 ### 3. One socket importer
 
 `cloudflare:sockets` may be imported by exactly one file: `src/mail/socket.ts`.

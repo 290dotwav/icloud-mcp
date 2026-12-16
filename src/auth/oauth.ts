@@ -12,6 +12,8 @@ import { DEPLOYED_HOSTNAME, mcpApiHandler } from "../mcp/api-handler";
 import { loginHandler, refuseUnlistedRedirects } from "./login-handler";
 import { SAVE_ROUTE_PATH } from "../save/link";
 import { handleSaveDownload } from "../save/route";
+import { OUTLOOK_ROUTE_PREFIX } from "../outlook/microsoft";
+import { handleOutlookRoute } from "../outlook/route";
 
 export const oauthProviderOptions: OAuthProviderOptions<Env> = {
   apiRoute: "/mcp",
@@ -32,6 +34,11 @@ export const oauthProviderOptions: OAuthProviderOptions<Env> = {
     fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
       if (new URL(request.url).pathname.startsWith(SAVE_ROUTE_PATH)) {
         return handleSaveDownload(request, env, ctx);
+      }
+      // The page Microsoft sends a person back to after they allow Outlook
+      // (owner decision, 2026-12-16). It reads only its own sealed state.
+      if (new URL(request.url).pathname.startsWith(OUTLOOK_ROUTE_PREFIX)) {
+        return handleOutlookRoute(request, env);
       }
       return loginHandler.fetch(request, env, ctx);
     },

@@ -108,6 +108,25 @@ export const TOOL_CATALOGUE: Readonly<Record<string, ToolClass>> = Object.freeze
   rules_add: WRITE,
   rules_commit: WRITE,
   rules_remove: WRITE,
+  // Outlook (owner decision, 2026-12-16).
+  outlook_connect: READ,
+  outlook_status: READ,
+  outlook_disconnect: WRITE,
+  outlook_list_folders: READ,
+  outlook_list_messages: READ,
+  outlook_find: READ,
+  outlook_get_message: READ,
+  outlook_move: WRITE,
+  outlook_create_draft: WRITE,
+  outlook_list_calendars: READ,
+  outlook_list_events: READ,
+  outlook_create_event: WRITE,
+  outlook_update_event: WRITE,
+  outlook_delete_event: RISKY_WRITE,
+  outlook_commit: WRITE,
+  // Sending, only after the person's explicit yes (owner decision, 2026-12-16).
+  mail_send_preview: RISKY_WRITE,
+  mail_send_commit: RISKY_WRITE,
 });
 
 /**

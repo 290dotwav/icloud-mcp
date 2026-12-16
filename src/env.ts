@@ -550,6 +550,28 @@ declare global {
        */
       SAVE_IP_LIMITER: RateLimit;
 
+      /**
+       * Outlook (owner decision, 2026-12-16). The Microsoft app's public client
+       * id: not a secret, it is printed in every sign-in link. Absent means the
+       * Outlook tools answer that Outlook is not set up yet.
+       */
+      OUTLOOK_CLIENT_ID?: string;
+
+      /**
+       * Each person's sealed Microsoft refresh token and the short-lived access
+       * token beside it, one key per person, keyed by their user id. A
+       * namespace of its own, for the reason `DAV_CACHE` gives.
+       */
+      OUTLOOK_KV: KVNamespace;
+
+      /**
+       * Seals the Microsoft tokens at rest, the state of a sign-in link, and
+       * the pending sends and calendar changes waiting for the person's yes.
+       * Workers Secret. Absent means Outlook and sending answer that they are
+       * not set up, never that they work.
+       */
+      OUTLOOK_SEAL_KEY?: string;
+
       // The single write-only Secret that used to hold the whole allow list is
       // GONE from this type, along with its two readers, in one commit — a
       // half-removed binding is a name the compiler still accepts and nobody

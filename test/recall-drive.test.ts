@@ -405,7 +405,23 @@ const NOT_DRIVEN: ReadonlyArray<{ name: string; reason: string }> = [
     name: "mail_save_attachment",
     reason:
       "answers with five-minute links and runs one long session; a recall step after it would delay the links (29.1)",
-  },
+  },  { name: "outlook_connect", reason: "not iCloud mail: Outlook through Microsoft Graph, or the send (2026-12-16)" },
+  { name: "outlook_status", reason: "not iCloud mail: Outlook through Microsoft Graph, or the send (2026-12-16)" },
+  { name: "outlook_disconnect", reason: "not iCloud mail: Outlook through Microsoft Graph, or the send (2026-12-16)" },
+  { name: "outlook_list_folders", reason: "not iCloud mail: Outlook through Microsoft Graph, or the send (2026-12-16)" },
+  { name: "outlook_list_messages", reason: "not iCloud mail: Outlook through Microsoft Graph, or the send (2026-12-16)" },
+  { name: "outlook_find", reason: "not iCloud mail: Outlook through Microsoft Graph, or the send (2026-12-16)" },
+  { name: "outlook_get_message", reason: "not iCloud mail: Outlook through Microsoft Graph, or the send (2026-12-16)" },
+  { name: "outlook_move", reason: "not iCloud mail: Outlook through Microsoft Graph, or the send (2026-12-16)" },
+  { name: "outlook_create_draft", reason: "not iCloud mail: Outlook through Microsoft Graph, or the send (2026-12-16)" },
+  { name: "outlook_list_calendars", reason: "not iCloud mail: Outlook through Microsoft Graph, or the send (2026-12-16)" },
+  { name: "outlook_list_events", reason: "not iCloud mail: Outlook through Microsoft Graph, or the send (2026-12-16)" },
+  { name: "outlook_create_event", reason: "not iCloud mail: Outlook through Microsoft Graph, or the send (2026-12-16)" },
+  { name: "outlook_update_event", reason: "not iCloud mail: Outlook through Microsoft Graph, or the send (2026-12-16)" },
+  { name: "outlook_delete_event", reason: "not iCloud mail: Outlook through Microsoft Graph, or the send (2026-12-16)" },
+  { name: "outlook_commit", reason: "not iCloud mail: Outlook through Microsoft Graph, or the send (2026-12-16)" },
+  { name: "mail_send_preview", reason: "not iCloud mail: Outlook through Microsoft Graph, or the send (2026-12-16)" },
+  { name: "mail_send_commit", reason: "not iCloud mail: Outlook through Microsoft Graph, or the send (2026-12-16)" },
 ];
 
 function isDriven(callback: Callback): boolean {

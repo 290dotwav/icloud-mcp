@@ -31,16 +31,27 @@ export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
  * names on purpose: a rule scoped to a directory holds for the files later
  * phases add to it, and does not depend on any particular file existing yet.
  */
+/**
+ * The two files of the iCloud send path (owner decision, 2026-12-16: a mail may
+ * be sent, only after the person's explicit yes on the exact message). Apple
+ * serves SMTP submission on one port, only with the opportunistic TLS upgrade,
+ * so the transport and send rules below do not apply to these two files, and
+ * to nothing else. A third file here is a decision, not a refactor.
+ */
+export const SMTP_SEND_FILES = Object.freeze(["src/mail/socket.ts", "src/mail/smtp.ts"]);
+
 export const FORBIDDEN = [
   // ---------------------------------------------------------------- transport
   // Criterion 4 / FND-06. See ./.claude/CLAUDE.md for the full rationale.
   {
     id: "tls-upgrade-call",
+    allowIn: SMTP_SEND_FILES,
     pattern: /\bstartTls\b/g,
     why: "The opportunistic-TLS upgrade call is broken in this runtime's socket API (workerd#2712, still open, no confirmed fix). Implicit TLS on 993 covers every need this project has.",
   },
   {
     id: "tls-upgrade-mode",
+    allowIn: SMTP_SEND_FILES,
     pattern: /["']starttls["']/gi,
     why: "The opportunistic-TLS transport mode is banned. connectImap() passes an implicit-TLS literal and takes no transport argument.",
   },
@@ -55,6 +66,7 @@ export const FORBIDDEN = [
   // is the project's load-bearing safety boundary, not a scoping accident.
   {
     id: "smtp-submission-port",
+    allowIn: SMTP_SEND_FILES,
     pattern: /\bport\s*[:=]\s*(?:25|465|587)\b/gi,
     why: "SMTP submission ports are banned. Claude drafts; the human reviews and sends. That human step is the project's actual backstop against prompt-injected email content reaching an outbound message -- removing it is a safety regression, not a feature.",
   },
@@ -4214,6 +4226,10 @@ function positionOf(text, index) {
  */
 export function matchRule(rule, ruleIndex, relativePath, contents) {
   if (rule.scope && !relativePath.startsWith(rule.scope)) return [];
+  // `allowIn`: the exact files one rule does not apply to. A per-RULE, per-FILE
+  // exemption, unlike EXCLUDED, which drops every rule on a file. Only the
+  // send path uses it (owner decision, 2026-12-16).
+  if (Array.isArray(rule.allowIn) && rule.allowIn.includes(relativePath)) return [];
   const found = [];
   // A fresh regex per file: `lastIndex` on a shared global regex is state, and
   // shared state is how a scanner starts skipping matches depending on the

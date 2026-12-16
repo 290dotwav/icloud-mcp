@@ -89,6 +89,8 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { AUTONOMY_CLIENT_ID } from "../agent/autonomy-client";
 import type { LeasedMail } from "../agent/lease";
 import type { Principal } from "../principal";
+import { embedderBound } from "./embed";
+import { recallStoreBound } from "./index";
 import {
   type BackfillOutcome,
   productionStepDeps,
@@ -136,6 +138,7 @@ export async function runRecallStep(
   grantClient: GrantClient,
 ): Promise<void> {
   try {
+    if (!recallConfigured()) return;
     if (!isPersonClient(await grantClient())) return;
     const actor = await principal;
     await recallStep(actor, productionStepDeps(mail));
@@ -143,6 +146,16 @@ export async function runRecallStep(
     // Silent on purpose. A step that fails only delays the build, and the next
     // mail call tries again. The caught value is not read.
   }
+}
+
+/**
+ * True when this deployment declares both recall bindings. A deployment may
+ * leave recall out to avoid any usage charge (owner decision, 2026-12-16): the
+ * step then runs nothing, opens no mail session, and the recall tools are
+ * switched off through DISABLED_TOOLS.
+ */
+function recallConfigured(): boolean {
+  return recallStoreBound() && embedderBound();
 }
 
 /** What a backfill run came to: refused by the grant check, or ran. */

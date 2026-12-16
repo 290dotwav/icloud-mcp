@@ -131,7 +131,10 @@
     "ALLOWED_APPLE_IDS_SEED": "[\"YOUR_APPLE_ID@example.com\"]",
     "ENABLE_RISKY_TOOLS": "",
     "DISABLED_TOOLS": "",
-    "MCP_READ_ONLY": "false"
+    "MCP_READ_ONLY": "false",
+    // The Microsoft Entra app (public client, no secret) that Outlook sign-in uses.
+    // Empty leaves the Outlook tools answering "not configured".
+    "OUTLOOK_CLIENT_ID": ""
   },
 
   // Required by @cloudflare/workers-oauth-provider for token storage. The
@@ -263,7 +266,11 @@
     { "binding": "DAV_CACHE", "id": "YOUR_DAV_CACHE_NAMESPACE_ID" },
     { "binding": "CONFIRM_KV", "id": "YOUR_CONFIRM_KV_NAMESPACE_ID" },
     { "binding": "ALLOW_LIST_KV", "id": "YOUR_ALLOW_LIST_NAMESPACE_ID" },
-    { "binding": "SAVE_LINK_KV", "id": "YOUR_SAVE_LINK_NAMESPACE_ID" }
+    { "binding": "SAVE_LINK_KV", "id": "YOUR_SAVE_LINK_NAMESPACE_ID" },
+    // Outlook (owner decision, 2026-12-16): sealed Microsoft refresh tokens,
+    // keyed by user id, and the sealed pending sends and event changes that
+    // wait five minutes for the user's explicit yes.
+    { "binding": "OUTLOOK_KV", "id": "YOUR_OUTLOOK_KV_NAMESPACE_ID" }
   ],
 
   // Attachment staging (D-83, ATT-03). A bucket of its own rather than a prefix

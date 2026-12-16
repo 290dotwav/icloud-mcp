@@ -242,3 +242,27 @@ export async function writeAuthenticatePlainCommand(
     ENCODER.encode(`${tag} AUTHENTICATE PLAIN ${initialResponse}\r\n`),
   );
 }
+
+/**
+ * Write the SMTP submission sign-in, `AUTH PLAIN` with its initial response
+ * inline, for the iCloud send path (owner decision, 2026-12-16: sending is
+ * allowed, only after the person's explicit yes on the exact message).
+ *
+ * The same checks as the IMAP `AUTHENTICATE PLAIN` writer above, for the same
+ * reasons: a value that is absent or carries NUL, CR or LF leaves zero bytes on
+ * the wire. Returns `undefined`, so the password never comes back out.
+ */
+export async function writeSmtpAuthPlainCommand(
+  writer: WritableStreamDefaultWriter<Uint8Array>,
+  principal: Principal,
+): Promise<void> {
+  const appleId = principal.appleId;
+  const password = passwordOf(principal);
+  assertProvisioned(appleId);
+  assertProvisioned(password);
+  assertNoIllegalCharacters(appleId);
+  assertNoIllegalCharacters(password);
+
+  const initialResponse = base64(ENCODER.encode(`\0${appleId}\0${password}`));
+  await writer.write(ENCODER.encode(`AUTH PLAIN ${initialResponse}\r\n`));
+}

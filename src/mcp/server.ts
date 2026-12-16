@@ -25,6 +25,8 @@ import { registerMailTools } from "./tools/mail";
 import { registerRecallBackfillTool, registerRecallTools } from "./tools/recall";
 import { registerRulesTools } from "./tools/rules";
 import { registerSaveTool } from "./tools/save";
+import { registerOutlookTools } from "./tools/outlook";
+import { registerSendTools } from "./tools/send";
 
 /**
  * Build the per-request server factory.
@@ -242,6 +244,12 @@ export function createServerFactory(
     // so the read takes the person's lease like every mail tool. The grant
     // client, so the autonomy key is refused here as the backfill refuses it.
     registerSaveTool(server, leasedMail, principal, grantClient);
+    // Outlook.com through Microsoft Graph, and sending with the person's
+    // explicit yes (owner decision, 2026-12-16). On the plain server: neither
+    // opens an iCloud mail session that a recall step could follow, and the
+    // iCloud send opens its own submission connection, not an IMAP one.
+    registerOutlookTools(server, principal);
+    registerSendTools(server, principal);
     for (const register of extraTools) register(mcpServer);
     return mcpServer;
   };

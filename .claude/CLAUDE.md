@@ -443,8 +443,14 @@ holds, and the design keeps the person in front of every message:
    already read. Nothing deletes mail. Events are written in Paris time with no
    attendees; changing or deleting one is previewed and committed with
    `outlook_commit`, and an event with attendees is refused.
-4. **Widening is a decision.** Sending without the preview, a second send path,
-   or attendees on Outlook events.
+4. **Sign-in codes (owner, 2026-12-16).** Once Claude has used a sign-in code
+   received by mail, it moves that one message to Trash without asking:
+   `mail_trash` then `mail_commit` on iCloud, `outlook_trash` (one message, to
+   Deleted Items) on Outlook. Both are risky and on only by name. While
+   `mail_unattended_moves` is on, `mail_move` still refuses Trash and Junk even
+   with `mail_trash` on (`refuseDisposal` in `src/mcp/server.ts`).
+5. **Widening is a decision.** Sending without the preview, a second send path,
+   attendees on Outlook events, or trashing anything but a used sign-in code.
 
 ### 3. One socket importer
 

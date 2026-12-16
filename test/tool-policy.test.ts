@@ -83,6 +83,7 @@ describe("the catalogue", () => {
         "mail_send_preview",
         "mail_trash",
         "outlook_delete_event",
+        "outlook_trash",
       ].sort(),
     );
     expect([...CAPABILITIES]).toEqual(["calendar_attendees", "mail_unattended_moves"]);

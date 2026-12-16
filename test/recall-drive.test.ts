@@ -419,6 +419,7 @@ const NOT_DRIVEN: ReadonlyArray<{ name: string; reason: string }> = [
   { name: "outlook_create_event", reason: "not iCloud mail: Outlook through Microsoft Graph, or the send (2026-12-16)" },
   { name: "outlook_update_event", reason: "not iCloud mail: Outlook through Microsoft Graph, or the send (2026-12-16)" },
   { name: "outlook_delete_event", reason: "not iCloud mail: Outlook through Microsoft Graph, or the send (2026-12-16)" },
+  { name: "outlook_trash", reason: "not iCloud mail: Outlook through Microsoft Graph, or the send (2026-12-16)" },
   { name: "outlook_commit", reason: "not iCloud mail: Outlook through Microsoft Graph, or the send (2026-12-16)" },
   { name: "mail_send_preview", reason: "not iCloud mail: Outlook through Microsoft Graph, or the send (2026-12-16)" },
   { name: "mail_send_commit", reason: "not iCloud mail: Outlook through Microsoft Graph, or the send (2026-12-16)" },

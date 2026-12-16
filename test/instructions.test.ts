@@ -113,6 +113,7 @@ const EXPECTED_TOOLS: readonly string[] = [
   "outlook_create_draft",
   "outlook_create_event",
   "outlook_delete_event",
+  "outlook_trash",
   "outlook_disconnect",
   "outlook_find",
   "outlook_get_message",

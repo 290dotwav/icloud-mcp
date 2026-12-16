@@ -191,7 +191,7 @@ export function createServerFactory(
     // stand in for it; and `mail_commit` says whether the owner allowed moves
     // without asking.
     const mailToolOptions = {
-      refuseDisposal: !policy.enabled("mail_trash"),
+      refuseDisposal: !policy.enabled("mail_trash") || policy.enabled("mail_unattended_moves"),
       unattendedMoves: policy.allows("mail_unattended_moves"),
     };
     const registerMailRegistrars = (server: McpServer): void => {

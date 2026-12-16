@@ -19,7 +19,7 @@
   "vars": {
     "R2_ACCOUNT_ID": "ffcf7be1cdbf73fe99518e2b018b95e7",
     "ALLOWED_APPLE_IDS_SEED": "[\"fgmuller@icloud.com\"]",
-    "ENABLE_RISKY_TOOLS": "calendar_delete_event,outlook_delete_event,mail_send_preview,mail_send_commit,mail_unattended_moves",
+    "ENABLE_RISKY_TOOLS": "calendar_delete_event,outlook_delete_event,mail_send_preview,mail_send_commit,mail_unattended_moves,mail_trash,outlook_trash",
     "DISABLED_TOOLS": "mail_recall,mail_recall_backfill",
     "MCP_READ_ONLY": "false",
     "OUTLOOK_CLIENT_ID": "557cd696-46bf-4b31-8831-6d6f31c1e74f"

@@ -239,6 +239,8 @@ export const TOOL_GROUPS = Object.freeze([
         "**Preview** deleting one event. Writes nothing until `outlook_commit`."],
       ["outlook_commit",
         "Apply a previewed Outlook event change or deletion, using its confirmation."],
+      ["outlook_trash",
+        "Move one message to Deleted Items: only the mail of a sign-in code just used."],
     ],
   ),
 ]);

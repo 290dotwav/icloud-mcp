@@ -420,6 +420,7 @@ const NOT_LEASED: ReadonlyArray<{ name: string; reason: string; args: Args }> = 
   { name: "outlook_create_event", reason: OUTLOOK_REASON, args: {"subject": "x", "date": "2026-12-01"} },
   { name: "outlook_update_event", reason: OUTLOOK_REASON, args: {"id": "x", "subject": "y"} },
   { name: "outlook_delete_event", reason: OUTLOOK_REASON, args: {"id": "x"} },
+  { name: "outlook_trash", reason: OUTLOOK_REASON, args: {"id": "x"} },
   { name: "outlook_commit", reason: OUTLOOK_REASON, args: {"confirmation": "not-a-confirmation-xx"} },
   { name: "mail_send_preview", reason: OUTLOOK_REASON, args: {"account": "outlook", "to": ["a@example.com"], "subject": "s", "text": "t"} },
   { name: "mail_send_commit", reason: OUTLOOK_REASON, args: {"confirmation": "not-a-confirmation-xx"} },

@@ -123,6 +123,7 @@ export const TOOL_CATALOGUE: Readonly<Record<string, ToolClass>> = Object.freeze
   outlook_create_event: WRITE,
   outlook_update_event: WRITE,
   outlook_delete_event: RISKY_WRITE,
+  outlook_trash: RISKY_WRITE,
   outlook_commit: WRITE,
   // Sending, only after the person's explicit yes (owner decision, 2026-12-16).
   mail_send_preview: RISKY_WRITE,

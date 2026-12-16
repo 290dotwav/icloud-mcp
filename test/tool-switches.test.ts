@@ -636,7 +636,11 @@ describe("moves without asking are a switch, off by default", () => {
   });
 
   it("wires the Trash and Junk fence to mail_trash, and the description to the capability", () => {
-    expect(SERVER_SOURCE).toContain('refuseDisposal: !policy.enabled("mail_trash"),');
+    // Owner decision, 2026-12-16: while moves without asking are on, the fence
+    // holds even with mail_trash on, so mail_trash alone reaches Trash.
+    expect(SERVER_SOURCE).toContain(
+      'refuseDisposal: !policy.enabled("mail_trash") || policy.enabled("mail_unattended_moves"),',
+    );
     expect(SERVER_SOURCE).toContain('unattendedMoves: policy.allows("mail_unattended_moves"),');
     expect(SERVER_SOURCE).toContain("registerMailTools(server, leasedMail, principal, mailToolOptions);");
   });

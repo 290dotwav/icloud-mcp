@@ -492,6 +492,28 @@ export function registerOutlookTools(server: McpServer, principal: Promise<Princ
   );
 
   server.registerTool(
+    "outlook_trash",
+    {
+      description:
+        "Move ONE Outlook message to Deleted Items, where it can be moved back. Only for the mail of a " +
+        "sign-in code you have just used (owner decision, 2026-12-16). Read or unread.",
+      inputSchema: z.object({ id: z.string().min(1).max(400) }),
+    },
+    async ({ id }) => {
+      try {
+        const actor = await principal;
+        await graph(env, actor.userId, `/me/messages/${encodeURIComponent(id)}/move`, {
+          method: "POST",
+          body: { destinationId: "deleteditems" },
+        });
+        return untrustedToolResult({ moved: true, destination: "deleteditems" }, {});
+      } catch (err) {
+        return outlookError(err);
+      }
+    },
+  );
+
+  server.registerTool(
     "outlook_create_draft",
     {
       description:

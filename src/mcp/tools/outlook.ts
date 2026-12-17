@@ -147,7 +147,6 @@ interface GraphFolder {
   childFolderCount?: number;
   unreadItemCount?: number;
   totalItemCount?: number;
-  wellKnownName?: string | null;
 }
 
 interface GraphEvent {
@@ -456,10 +455,25 @@ export function registerOutlookTools(server: McpServer, principal: Promise<Princ
     async ({ ids, destination }) => {
       try {
         const actor = await principal;
-        const target = await graph<GraphFolder>(env, actor.userId, `${folderPath(destination)}?$select=id,displayName,wellKnownName`);
-        const wk = (target.wellKnownName ?? destination).toLowerCase();
-        if (NO_MOVE_TARGETS.has(wk) || NO_MOVE_TARGETS.has(destination.toLowerCase())) {
+        if (NO_MOVE_TARGETS.has(destination.toLowerCase())) {
           throw new RefusalError("Déplacer vers Éléments supprimés ou Courrier indésirable est interdit.");
+        }
+        // Graph v1.0 has no wellKnownName property on a folder: selecting it is refused with a 400
+        // (seen 2026-12-17). The forbidden folders are recognised by their id instead.
+        const target = await graph<GraphFolder>(env, actor.userId, `${folderPath(destination)}?$select=id,displayName`);
+        for (const name of NO_MOVE_TARGETS) {
+          let forbidden: GraphFolder | null = null;
+          try {
+            forbidden = await graph<GraphFolder>(env, actor.userId, `${folderPath(name)}?$select=id`);
+          } catch (err) {
+            if (err instanceof OutlookNotConnectedError) throw err;
+            // A mailbox without this folder (a personal account has no recoverable-items folder) has nothing to guard.
+            if (name === "recoverableitemsdeletions") continue;
+            throw err;
+          }
+          if (forbidden && forbidden.id === target.id) {
+            throw new RefusalError("Déplacer vers Éléments supprimés ou Courrier indésirable est interdit.");
+          }
         }
         const moved: string[] = [];
         const leftUnread: string[] = [];

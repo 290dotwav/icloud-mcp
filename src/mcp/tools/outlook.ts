@@ -38,6 +38,18 @@ function ok(value: unknown): ToolResult {
   return { content: [{ type: "text", text: JSON.stringify(value) }] };
 }
 
+/** Why one message could not be moved, from a fixed vocabulary (error type and Graph status only). */
+function moveFailureReason(err: unknown): string {
+  if (err instanceof GraphError) {
+    if (err.status === 404) {
+      return "Introuvable : ce mail a sans doute déjà été déplacé ou supprimé (Outlook change l'identifiant d'un mail quand il le déplace). Cherchez-le à nouveau avec outlook_find.";
+    }
+    if (err.status === 429) return "Microsoft limite le nombre de demandes : réessayer dans une minute.";
+    return `Microsoft a refusé la demande (statut ${err.status}).`;
+  }
+  return "Erreur inattendue.";
+}
+
 /** Turn any failure into a short, fixed answer. Never echoes server text. */
 export function outlookError(err: unknown): ToolResult {
   let answer: Record<string, unknown>;
@@ -478,6 +490,8 @@ export function registerOutlookTools(server: McpServer, principal: Promise<Princ
         const moved: string[] = [];
         const leftUnread: string[] = [];
         const failed: string[] = [];
+        const failures: { id: string; reason: string }[] = [];
+        const newIds: { id: string; newId: string }[] = [];
         for (const id of ids) {
           try {
             const m = await graph<GraphMessage>(env, actor.userId, `/me/messages/${encodeURIComponent(id)}?$select=id,isRead`);
@@ -485,19 +499,22 @@ export function registerOutlookTools(server: McpServer, principal: Promise<Princ
               leftUnread.push(id);
               continue;
             }
-            await graph(env, actor.userId, `/me/messages/${encodeURIComponent(id)}/move`, {
+            const after = await graph<GraphMessage | null>(env, actor.userId, `/me/messages/${encodeURIComponent(id)}/move`, {
               method: "POST",
               body: { destinationId: target.id },
             });
             moved.push(id);
+            // Outlook gives a moved message a new id; the old one no longer works.
+            if (after && typeof after.id === "string" && after.id !== id) newIds.push({ id, newId: after.id });
           } catch (err) {
             if (err instanceof OutlookNotConnectedError) throw err;
             failed.push(id);
+            failures.push({ id, reason: moveFailureReason(err) });
           }
         }
         return untrustedToolResult(
           { moved: moved.length, leftUnread: leftUnread.length, failed: failed.length },
-          { destination: target.displayName, leftUnreadIds: leftUnread, failedIds: failed },
+          { destination: target.displayName, leftUnreadIds: leftUnread, failedIds: failed, failures, newIds },
         );
       } catch (err) {
         return outlookError(err);
